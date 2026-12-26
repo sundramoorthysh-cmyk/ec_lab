@@ -1,0 +1,6 @@
+{
+  "name": "26EC201 Electronic Devices Virtual Laboratory",
+  "description": "Interactive undergraduate virtual laboratory for 26EC201 Electronic Devices featuring ten physics-based circuit simulations, live instrumentation, observation tables, Recharts curves, viva voce, and print-ready lab reports.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
