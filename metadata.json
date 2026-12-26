@@ -1,6 +1,6 @@
 {
-  "name": "26EC201 Electronic Devices Virtual Laboratory",
-  "description": "Interactive undergraduate virtual laboratory for 26EC201 Electronic Devices featuring ten physics-based circuit simulations, live instrumentation, observation tables, Recharts curves, viva voce, and print-ready lab reports.",
+  "name": "Meridian Virtual Laboratory",
+  "description": "An academic digital laboratory with Firebase-backed registration, interactive physics and chemistry simulations, calculations, graphing, reports, and viva preparation.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

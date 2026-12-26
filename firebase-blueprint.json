@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered Virtual Laboratory user profile with minimal academic details.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firestore document ID for the user record.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Full name of the laboratory user.",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "description": "Normalized lowercase email address of the user.",
+          "minLength": 5,
+          "maxLength": 254,
+          "pattern": "^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$"
+        },
+        "occupation": {
+          "type": "string",
+          "description": "Academic or professional role (Student, Faculty, Research Scholar, Lab Technician, or custom Other value).",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp recorded when the profile was created."
+        }
+      },
+      "required": ["userId", "fullName", "email", "occupation", "createdAt"]
+    },
+    "UserEmailIndex": {
+      "title": "UserEmailIndex",
+      "description": "SHA-256 hashed email uniqueness index enabling duplicate-email prevention and exact-email lookup without exposing enumerable raw emails.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Referenced Firestore document ID inside the users collection.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Firestore server timestamp recorded when the email index entry was created."
+        }
+      },
+      "required": ["userId", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Registered laboratory users keyed by automatically generated Firestore document ID."
+    },
+    "/userEmails/{emailHash}": {
+      "schema": { "$ref": "#/entities/UserEmailIndex" },
+      "description": "Uniqueness index mapping SHA-256(normalizedEmail) to userId to prevent duplicates and block collection listing."
+    }
+  }
+}

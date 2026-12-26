@@ -1,0 +1,106 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // Helper Primitives
+    // -----------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string
+        && id.size() >= 1
+        && id.size() <= 128
+        && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSha256(hash) {
+      return hash is string
+        && hash.size() == 64
+        && hash.matches('^[a-f0-9]{64}$');
+    }
+
+    function isValidEmail(email) {
+      return email is string
+        && email.size() >= 5
+        && email.size() <= 254
+        && email.matches('^[a-z0-9._%+\\-]+@[a-z0-9.\\-]+\\.[a-z]{2,}$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function emailHashOf(email) {
+      return hashing.sha256(email.toUtf8()).toHexString().lower();
+    }
+
+    function isValidUserCreate(data, userId) {
+      return data.keys().hasAll(['userId', 'fullName', 'email', 'occupation', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'fullName', 'email', 'occupation', 'createdAt'])
+        && data.userId == userId
+        && isValidId(data.userId)
+        && data.fullName is string
+        && data.fullName.size() >= 2
+        && data.fullName.size() <= 100
+        && isValidEmail(data.email)
+        && data.occupation is string
+        && data.occupation.size() >= 2
+        && data.occupation.size() <= 80
+        && data.createdAt == request.time;
+    }
+
+    function isValidEmailIndexCreate(data) {
+      return data.keys().hasAll(['userId', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'createdAt'])
+        && isValidId(data.userId)
+        && data.createdAt == request.time;
+    }
+
+    // -----------------------------------------------------------------------
+    // /users/{userId}
+    // Password-free academic registration:
+    // - Collection listing is disabled to prevent user directory scraping.
+    // - Updates and deletes are disabled so existing profiles cannot be
+    //   unintentionally overwritten or removed without Firebase Authentication.
+    // - Creation enforces strict schema, server timestamp, and atomic email
+    //   uniqueness index creation.
+    //
+    // Production hardening note:
+    // Enable Firebase Authentication and require
+    // `request.auth != null && request.auth.uid == userId` for read/write
+    // before deploying to environments storing sensitive personal data.
+    // -----------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isValidId(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isValidUserCreate(incoming(), userId)
+        && !exists(/databases/$(database)/documents/users/$(userId))
+        && existsAfter(/databases/$(database)/documents/userEmails/$(emailHashOf(incoming().email)));
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    // -----------------------------------------------------------------------
+    // /userEmails/{emailHash}
+    // Maps SHA-256(normalizedEmail) -> { userId, createdAt } for duplicate
+    // prevention and exact-email returning-user lookup without listing /users.
+    // -----------------------------------------------------------------------
+    match /userEmails/{emailHash} {
+      allow get: if isValidSha256(emailHash);
+      allow list: if false;
+      allow create: if isValidSha256(emailHash)
+        && isValidEmailIndexCreate(incoming())
+        && !exists(/databases/$(database)/documents/userEmails/$(emailHash))
+        && existsAfter(/databases/$(database)/documents/users/$(incoming().userId))
+        && emailHashOf(getAfter(/databases/$(database)/documents/users/$(incoming().userId)).data.email) == emailHash;
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}
